@@ -1,0 +1,26 @@
+{
+  // Local example. Deployment supplies its own configuration.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "maker-sites-local",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "MAIN_HOST": "dashboard.localhost",
+    "SHOP_SUFFIX": "shops.localhost"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "maker-sites-local",
+      "database_id": "00000000-0000-4000-8000-000000000001"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "maker-sites-media-local"
+    }
+  ]
+}

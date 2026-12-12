@@ -8,7 +8,51 @@ Maker Sites helps independent makers publish a storefront and blog from a phone.
 - [Architecture](docs/architecture.md) defines how accounts, publication and deployment fit together.
 - [Mission schedule](docs/delivery.md) lists dependencies, tracking issues and the checks required for each handoff.
 
-The repository currently contains the pilot design. Application foundation and deployment foundation can begin in parallel. The application mission will add local setup instructions with the first runnable version.
+## Run locally
+
+Use Node.js 22.19 or later with npm. From a fresh clone, install the locked dependencies, apply the schema, and load the two fictional shops.
+
+```sh
+npm ci
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+The Worker listens on port 8787. The shop roots show their published snapshots as JSON. In another terminal, try both fixture hostnames and the dashboard placeholder.
+
+```sh
+curl --resolve fern-and-spindle.shops.localhost:8787:127.0.0.1 http://fern-and-spindle.shops.localhost:8787/
+curl --resolve clay-finch.shops.localhost:8787:127.0.0.1 http://clay-finch.shops.localhost:8787/
+curl --resolve dashboard.localhost:8787:127.0.0.1 http://dashboard.localhost:8787/
+```
+
+| Shop | Fixture owner ID | Site ID |
+| --- | --- | --- |
+| Fern & Spindle | `owner-fern` | `site-fern` |
+| Clay Finch | `owner-clay` | `site-clay` |
+
+Schema and fixture data persist locally under `.wrangler/state`. You can rerun the seed command without overwriting existing fixture records. The test harness uses its own local D1 and R2 storage and loads fresh fixtures for each test.
+
+```sh
+npm run typecheck
+npm test
+```
+
+Local development and tests require no Cloudflare account, OAuth credentials, or secrets.
+
+### Worker bindings
+
+| Name | Purpose | Local value |
+| --- | --- | --- |
+| `DB` | D1 database for users, sites, hostnames, and content | `maker-sites-local` |
+| `MEDIA` | Private R2 bucket for site images | `maker-sites-media-local` |
+| `MAIN_HOST` | Central dashboard hostname | `dashboard.localhost` |
+| `SHOP_SUFFIX` | Suffix for generating shop hostnames during approval | `shops.localhost` |
+
+The checked-in [Wrangler config](wrangler.jsonc) supplies local examples for these bindings. Deployment supplies its own configuration. The Worker resolves public reads by exact D1 hostname mapping.
+
+[Feature team examples](docs/foundation.md) show how to use the shared contracts for sign-in and approval, the editor, and public rendering.
 
 ## License
 
