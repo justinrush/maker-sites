@@ -22,4 +22,19 @@ Store resized images in a private R2 Standard bucket. Authorize uploads and enfo
 
 The public repo supplies application source, migrations, example bindings and a local development path. The deployment supplies an immutable app revision, Worker name, D1 database, R2 bucket, main hostname, shop suffix, operator identity and provider credentials through deployment secrets. Keep infrastructure state and live account identifiers in the private deployment repo or its secret store. Use OpenTofu with the public Cloudflare provider and standalone configuration. Local development uses fixtures and a fake provisioner.
 
+The deployment checks out an exact app commit and runs `npm ci`. It applies `migrations/` with the app's own Wrangler (`wrangler d1 migrations apply --remote`) before the new code goes live, so write migrations that are safe to run ahead of their code. It then bundles with `wrangler deploy --dry-run --outdir` and uploads one ES module with the compatibility date and flags from the app's Wrangler config. Keep Wrangler as a locked dev dependency and the output to a single module. Example local bindings use the same names as the deployment:
+
+| Binding | Type | Purpose |
+| --- | --- | --- |
+| `DB` | D1 | Users, requests, sites, hostnames and content |
+| `MEDIA` | R2 | Private media bucket |
+| `MAIN_HOST` | text | Central dashboard hostname |
+| `SHOP_SUFFIX` | text | Shop hostnames are `<address>.<SHOP_SUFFIX>` |
+| `APP_REVISION` | text | Deployed commit SHA |
+| `CF_VERSION_METADATA` | version metadata | Worker version ID |
+| `CF_ACCOUNT_ID`, `CF_ZONE_ID`, `WORKER_NAME` | text | Where the provisioner binds shop Custom Domains |
+| `SESSION_SECRET`, `OPERATOR_IDENTITY`, `PROVISIONER_API_TOKEN`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` | secret | Set outside infrastructure state |
+
+`OPERATOR_IDENTITY` is the operator's provider and stable subject, such as `google:<subject>`. Infrastructure configuration binds only the main hostname and a health probe at `probe.<SHOP_SUFFIX>`, so refuse `probe` as a shop address. The provisioner creates and owns each shop's Custom Domain, and deploys never remove those domains. Leave workers.dev disabled, so the Worker is reached only through explicit hostnames.
+
 Aim for zero spend in the pilot. Limit admissions and media use, cache public content, and check Worker requests, D1 reads/writes/storage and R2 storage/operations against account-wide allowances before inviting another maker. Pause admissions and review capacity when allowance headroom runs low. Record measured usage privately during staging acceptance. [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) · [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) · [R2 pricing](https://developers.cloudflare.com/r2/pricing/)
