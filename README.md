@@ -19,7 +19,7 @@ npm run db:seed
 npm run dev
 ```
 
-The Worker listens on port 8787. The shop roots show their published snapshots as JSON. In another terminal, try both fixture hostnames and the dashboard placeholder.
+The Worker listens on port 8787. The shop roots show their published snapshots as JSON. In another terminal, try both fixture hostnames and the signed-out dashboard.
 
 ```sh
 curl --resolve fern-and-spindle.shops.localhost:8787:127.0.0.1 http://fern-and-spindle.shops.localhost:8787/
@@ -39,7 +39,7 @@ npm run typecheck
 npm test
 ```
 
-Local development and tests require no Cloudflare account, OAuth credentials, or secrets.
+Local development and tests require no Cloudflare account, OAuth credentials, or secrets. The local dashboard keeps unconfigured providers hidden. Run `npm test -- test/dashboard.test.ts` to exercise sign-in, linking, review and recovery against local D1 with simulated provider responses. See [dashboard setup and staging checks](docs/dashboard.md) for live sign-in and owner actions.
 
 ### Worker bindings
 
