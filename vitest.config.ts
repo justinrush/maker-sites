@@ -9,6 +9,7 @@ export default defineConfig({
         bindings: {
           TEST_MIGRATIONS: await readD1Migrations("./migrations"),
           TEST_FIXTURES: await readD1Migrations("./fixtures"),
+          FIXTURE_SESSIONS: "enabled",
         },
       },
     })),
