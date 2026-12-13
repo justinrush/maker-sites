@@ -1,3 +1,5 @@
+import worker from "../src/worker";
+import type { ShopContent } from "../src/contracts";
 import { applyD1Migrations, reset } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -172,4 +174,68 @@ test("expired flows and rejected token exchanges never create sessions", async (
   const fern = await login("google", "fixture-fern");
   await env.DB.prepare("UPDATE dashboard_sessions SET expires=0").run();
   expect((await visit("/requests", fern, "slug=example")).status).toBe(401);
+});
+
+test("a new Google session carries an approved shop through preview, publication and sale", async () => {
+  provisioner = new FakeHostnameProvisioner();
+  const maker = await login("google", "new-weaver");
+  const other = await login("google", "fixture-fern");
+  const operator = await login("google", "operator");
+  expect((await visit("/requests", maker, "slug=loom")).status).toBe(303);
+  const request = await env.DB.prepare("SELECT id FROM site_requests WHERE desired_slug='loom'").first("id");
+  expect((await visit(`/review/${request}/approve`, operator, "")).status).toBe(303);
+  const home = await (await visit("/", maker)).text();
+  const base = home.match(/href="(\/sites\/[^"]+)\/edit"/)?.[1];
+  expect(base).toBeTruthy();
+
+  function editor(path: string, cookie = maker, method = "GET", data?: unknown) {
+    return worker.fetch(new Request(origin + base + path, {
+      method, body: JSON.stringify(data),
+      headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    }), app);
+  }
+  const shop = "https://loom.shops.localhost";
+  const buyer = (path: string) => worker.fetch(new Request(shop + path), app);
+  const piece = "/products/winter-scarf";
+  expect((await editor("/edit")).status).toBe(200);
+  const { draft } = await (await editor("/api/draft")).json<{ draft: { revision: number | null; content: ShopContent } }>();
+  expect(draft.revision).toBeNull();
+  const upload = await worker.fetch(new Request(origin + base + "/api/media", {
+    method: "POST", headers: { Cookie: maker, Origin: origin, "Content-Type": "image/jpeg" },
+    body: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...new Array(128).fill(0)]),
+  }), app);
+  expect(upload.status).toBe(201);
+  const { id } = await upload.json<{ id: string }>();
+  draft.content.theme.layout = "journal";
+  draft.content.profile.contactUrl = "mailto:weaver@example.com";
+  draft.content.products.push({
+    slug: "", title: "Winter Scarf", description: "Soft wool", photos: [{ id, alt: "Woven wool" }],
+    price: { amountMinor: 7800, currency: "USD" }, availability: "available",
+  });
+  draft.content.posts.push({ slug: "", title: "First snow", body: "Back at the loom." });
+  const save = () => editor("/api/draft", maker, "PUT", draft);
+  const publish = (cookie: string) => editor("/api/publish", cookie, "POST", { revision: draft.revision });
+  async function saveDraft() {
+    const saved = await save();
+    expect(saved.status, await saved.clone().text()).toBe(200);
+    Object.assign(draft, await saved.json());
+  }
+  await saveDraft();
+  expect(await (await editor("/preview")).text()).toContain("Winter Scarf");
+  expect((await editor("/preview", other)).status).toBe(404);
+  expect((await publish(other)).status).toBe(404);
+  expect((await buyer(piece)).status).toBe(404);
+  expect((await buyer("/media/" + id)).status).toBe(404);
+  expect((await publish(maker)).status).toBe(200);
+  expect(await (await buyer("/posts/first-snow")).text()).toContain("Back at the loom.");
+  expect((await buyer("/media/" + id)).status).toBe(200);
+  const page = await (await buyer(piece)).text();
+  expect(page).toContain("Ask about this piece");
+  expect(page).toContain("$78.00");
+  expect(page).toContain("mailto:weaver@example.com");
+  draft.content.products[0].availability = "sold";
+  await saveDraft();
+  expect(await (await buyer(piece)).text()).toContain("Available");
+  expect((await publish(maker)).status).toBe(200);
+  expect(await (await buyer(piece)).text()).toContain("Sold");
 });
