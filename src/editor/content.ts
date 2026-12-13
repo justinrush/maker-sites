@@ -63,16 +63,25 @@ function choice<T extends string>(value: unknown, field: string, options: readon
   return value as T;
 }
 
+function isEmail(address: string) {
+  const [local, domain, extra] = address.split("@");
+  if (!local || !domain || extra !== undefined || address.length > 254 || local.length > 64) return false;
+  if (!local.split(".").every(part => /^[a-z0-9_+'-]+$/i.test(part))) return false;
+  return domain.includes(".") && domain.split(".").every(label =>
+    /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label));
+}
+
 function contactUrl(value: unknown): string {
   const raw = text(value, "Contact link", contentLimits.urlLength);
   if (raw === "") return "";
+  if (isEmail(raw)) return "mailto:" + raw;
   let url: URL;
   try {
     url = new URL(raw);
   } catch {
-    fail("Contact link must be a full link, such as https://… or mailto:…");
+    fail("Enter an email address or a full link, such as https://example.com/shop");
   }
-  if (!contactSchemes.has(url.protocol)) fail("Contact link must start with https:, mailto:, tel: or sms:");
+  if (!contactSchemes.has(url.protocol)) fail("Enter an email address or a link starting with https:, mailto:, tel: or sms:");
   if (url.protocol === "https:" && (url.username || url.password)) fail("Contact link must not contain a password");
   return url.href;
 }
@@ -206,7 +215,7 @@ export function prepareDraft(input: unknown, context: DraftContext): DraftCheck 
 
 export function publishProblems(content: ShopContent): string[] {
   const problems: string[] = [];
-  if (!content.profile.contactUrl) problems.push("Add a contact link so buyers can ask about a piece");
+  if (!content.profile.contactUrl) problems.push("Add an email address or contact link so buyers can ask about a piece");
   return problems;
 }
 
