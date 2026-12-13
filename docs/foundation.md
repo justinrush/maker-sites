@@ -61,6 +61,8 @@ async function publishIntroduction(
 }
 ```
 
+The editor lives in [`src/editor`](../src/editor). It serves `/sites/<siteId>/edit`, `/preview`, the `api/draft`, `api/publish` and `api/media` endpoints, and owner-only draft images at `/sites/<siteId>/media/<imageId>` on `MAIN_HOST`. It consumes `CurrentUser`, `SiteOwnership` and `Publishing` through `EditorDeps`. The Worker wires the 3A dashboard session, which requires HTTPS on `MAIN_HOST`. Under `npm run dev` it uses the local [fixture session](../fixtures/session.ts) instead. The dashboard's shop cards link to the editor.
+
 Keep product slugs stable across edits. Use immutable objects under site-scoped keys such as `siteId/imageId` in `MEDIA`, and assign a new image ID when replacing an image.
 
 ## 3C · Public sites and buyer experience

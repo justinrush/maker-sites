@@ -7,7 +7,7 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "dev": "wrangler dev --local --ip 127.0.0.1",
+    "dev": "wrangler dev --local --ip 127.0.0.1 --var FIXTURE_SESSIONS:enabled",
     "db:migrate": "wrangler d1 migrations apply DB --local",
     "db:seed": "wrangler d1 execute DB --local --file fixtures/shops.sql",
     "typecheck": "tsc --noEmit",

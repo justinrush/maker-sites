@@ -32,6 +32,12 @@ curl --resolve dashboard.localhost:8787:127.0.0.1 http://dashboard.localhost:878
 | Fern & Spindle | `owner-fern` | `site-fern` |
 | Clay Finch | `owner-clay` | `site-clay` |
 
+To open the maker editor locally, sign in as a fixture owner on the dashboard host. `npm run dev` enables this fixture sign-in with `--var FIXTURE_SESSIONS:enabled`, and it only works when `MAIN_HOST` is a `.localhost` name. Without that variable, the editor uses the dashboard session, which requires HTTPS.
+
+```text
+http://dashboard.localhost:8787/dev/sign-in?user=owner-fern&next=/sites/site-fern/edit
+```
+
 Schema and fixture data persist locally under `.wrangler/state`. You can rerun the seed command without overwriting existing fixture records. The test harness uses its own local D1 and R2 storage and loads fresh fixtures for each test.
 
 ```sh

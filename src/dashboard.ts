@@ -63,6 +63,7 @@ async function home(env: AppEnv, actor: Actor | null) {
       return `<article>${review ? "<small>" + escape(row.maker) + "</small>" : ""}
         <strong>${address}</strong><p>Request: ${row.status}${row.reason ? " · " + escape(row.reason) : ""}
         ${row.setup ? "<br>Address setup: " + row.setup : ""}</p>
+        ${!review && row.site ? '<p><a href="/sites/' + encodeURIComponent(row.site) + '/edit">Edit shop</a></p>' : ""}
         ${retry ? action("/retry/" + encodeURIComponent(row.site!), "Retry setup") : ""}
         ${review && row.status === "pending" ? action(decision + "/approve", "Approve") +
           action(decision + "/decline", "Decline", '<label>Reason (optional)<input name="reason" maxlength="240"></label>') : ""}
