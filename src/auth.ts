@@ -139,12 +139,12 @@ export class Sessions implements CurrentUser {
     if (provider === "google") body.set("code_verifier", flow.verifier);
     let subject: string, name: string;
     try {
-      const exchange = await fetch(config.token, { method: "POST", body, redirect: "error" });
+      const exchange = await fetch(config.token, { method: "POST", body, redirect: "manual" });
       if (!exchange.ok) return invalid();
       const { access_token } = await exchange.json<{ access_token: string }>();
       if (!access_token || typeof access_token !== "string") return invalid();
       const profile = await fetch(config.profile, {
-        headers: { Authorization: "Bearer " + access_token }, redirect: "error",
+        headers: { Authorization: "Bearer " + access_token }, redirect: "manual",
       });
       if (!profile.ok) return invalid();
       const data = await profile.json<Record<string, string>>();

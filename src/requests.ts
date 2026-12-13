@@ -26,7 +26,7 @@ export class CloudflareDomains implements HostnameProvisioner {
         "Content-Type": "application/json",
       },
       body: body && JSON.stringify(body),
-      redirect: "error",
+      redirect: "manual",
     });
     if (!response.ok) throw new Error("Domain API unavailable");
     const data = await response.json<{

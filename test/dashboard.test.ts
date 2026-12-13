@@ -52,6 +52,14 @@ async function start(provider: string, cookie = "") {
   };
 }
 
+// Exercise workerd's Request validation even when provider responses are simulated.
+function checkProviderRequests(calls: unknown[][]) {
+  for (const [url, options] of calls) {
+    const request = new Request(url as string, options as RequestInit);
+    expect(request.redirect).toBe("manual");
+  }
+}
+
 async function authenticate(provider: string, subject: string, cookie = "") {
   const { path, cookies } = await start(provider, cookie);
   const network = vi.fn()
@@ -61,6 +69,7 @@ async function authenticate(provider: string, subject: string, cookie = "") {
     }));
   vi.stubGlobal("fetch", network);
   const response = await visit(path, cookies);
+  checkProviderRequests(network.mock.calls);
   expect(network.mock.calls[0][1].body.get("redirect_uri")).toBe(origin + path.split("?")[0]);
   expect(network.mock.calls[1][1].headers.Authorization).toBe("Bearer fictional-token");
   expect((await visit(path, cookies)).status).toBe(400);
@@ -155,6 +164,7 @@ test("Cloudflare adapter attaches once, waits for certificate coverage and refus
   for (const expected of ["pending", "pending", "ready", "failed"]) {
     expect((await domains.provision(target)).state).toBe(expected);
   }
+  checkProviderRequests(network.mock.calls);
   expect(network.mock.calls.filter(([, options]) => options.method === "PUT")).toHaveLength(1);
 });
 
@@ -245,4 +255,19 @@ test("dashboard forms preserve same-origin POSTs while rejecting opaque origins"
   expect(page.headers.get("Referrer-Policy")).toBe("same-origin");
   expect((await visit("/auth/google/start", "", "", "null")).status).toBe(403);
   expect((await visit("/auth/google/start", "", "", origin)).status).toBe(303);
+});
+
+test("provider redirects fail closed during token exchange and profile lookup", async () => {
+  for (const step of ["token", "profile"]) {
+    const flow = await start("google");
+    const network = vi.fn();
+    if (step === "profile") network.mockResolvedValueOnce(Response.json({ access_token: "fictional" }));
+    network.mockResolvedValueOnce(Response.redirect("https://other.example/"));
+    vi.stubGlobal("fetch", network);
+    const response = await visit(flow.path, flow.cookies);
+    expect(response.status).toBe(400);
+    expect(response.headers.has("Set-Cookie")).toBe(false);
+    expect(network).toHaveBeenCalledTimes(step === "token" ? 1 : 2);
+    checkProviderRequests(network.mock.calls);
+  }
 });
