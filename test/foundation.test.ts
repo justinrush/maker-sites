@@ -59,7 +59,7 @@ test("routing requires an exact, ready hostname and hides private media", async 
   expect((await workerExports.default.fetch(`http://${clay}/media/site-fern/private-photo`)).status).toBe(404);
   expect((await workerExports.default.fetch("http://unknown.shops.localhost/")).status).toBe(404);
   expect((await workerExports.default.fetch(`http://${fern}.example/`)).status).toBe(404);
-  expect(await (await workerExports.default.fetch("http://dashboard.localhost/")).text()).toBe("Maker Sites");
+  expect(await (await workerExports.default.fetch("http://dashboard.localhost/")).text()).toContain("Open your shop");
   await env.DB.prepare("UPDATE hostnames SET status = 'pending' WHERE hostname = ?").bind(fern).run();
   expect((await workerExports.default.fetch(`http://${fern}/`)).status).toBe(404);
 });
