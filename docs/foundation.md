@@ -86,4 +86,4 @@ async function readProduct(request: Request, publicReads: PublicReads, slug: str
 }
 ```
 
-The foundation Worker exposes the published snapshot at each fixture shop root for local inspection. The feature missions own storefront pages, authenticated preview, and image routes.
+The storefront lives in [`src/public`](../src/public). `PublicSite` takes `PublicReads`, the `MEDIA` bucket, a `Cache` and the app revision. It serves the shop pages, the [shared product and post paths](../src/paths.ts), and published images on each shop hostname.

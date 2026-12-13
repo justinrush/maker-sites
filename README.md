@@ -19,7 +19,7 @@ npm run db:seed
 npm run dev
 ```
 
-The Worker listens on port 8787. The shop roots show their published snapshots as JSON. In another terminal, try both fixture hostnames and the signed-out dashboard.
+The Worker listens on port 8787. Each shop hostname serves its published storefront. Browsers resolve `*.localhost` to your machine, so you can open http://fern-and-spindle.shops.localhost:8787/ directly. In another terminal, try both fixture hostnames and the signed-out dashboard.
 
 ```sh
 curl --resolve fern-and-spindle.shops.localhost:8787:127.0.0.1 http://fern-and-spindle.shops.localhost:8787/
@@ -57,6 +57,17 @@ Local development and tests require no Cloudflare account, OAuth credentials, or
 | `SHOP_SUFFIX` | Suffix for generating shop hostnames during approval | `shops.localhost` |
 
 The checked-in [Wrangler config](wrangler.jsonc) supplies local examples for these bindings. Deployment supplies its own configuration. The Worker resolves public reads by exact D1 hostname mapping.
+
+### Public shop addresses
+
+| Path | Page |
+| --- | --- |
+| `/` | Shop home in the published layout (`gallery` or `journal`) |
+| `/products`, `/products/<slug>` | Product gallery and permanent product pages |
+| `/posts`, `/posts/<slug>` | Blog index and posts |
+| `/media/<imageId>` | An image referenced by the published snapshot, read from `MEDIA` at `<siteId>/<imageId>` |
+
+Pages are cached with the Cache API under the host, path, published revision and `APP_REVISION`, and browsers revalidate with an ETag. Drafts, unpublished images and other shops' content return 404.
 
 [Feature team examples](docs/foundation.md) show how to use the shared contracts for sign-in and approval, the editor, and public rendering.
 

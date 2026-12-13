@@ -4,9 +4,10 @@ import { dashboard, type AppEnv } from "./dashboard";
 import { R2MediaLibrary } from "./editor/media";
 import { EditorRoutes } from "./editor/routes";
 import { D1SiteStatus } from "./editor/status";
+import { PublicSite } from "./public/site";
 import { D1ShopStore } from "./store";
 
-type WorkerEnv = AppEnv & { FIXTURE_SESSIONS?: string };
+type WorkerEnv = AppEnv & { FIXTURE_SESSIONS?: string; APP_REVISION?: string };
 
 async function editor(request: Request, env: WorkerEnv): Promise<Response | null> {
   const fixtures = fixtureSessionsEnabled(env) ? new FixtureCurrentUser(env.DB, env.MAIN_HOST) : null;
@@ -21,23 +22,23 @@ async function editor(request: Request, env: WorkerEnv): Promise<Response | null
   }).handle(request);
 }
 
+// Without a deployed revision, a per-isolate ID keeps local edits from being served out of the cache.
+let isolateVersion: string | undefined;
+
+function renderVersion(env: WorkerEnv): string {
+  return env.APP_REVISION || (isolateVersion ??= `local-${crypto.randomUUID()}`);
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
-    const { hostname, pathname } = new URL(request.url);
+    const { hostname } = new URL(request.url);
     if (hostname === env.MAIN_HOST) return await editor(request, env) ?? dashboard(request, env);
-    const head = request.method === "HEAD";
-    if (pathname !== "/") return new Response(head ? null : "Not found", { status: 404 });
 
-    const shop = await new D1ShopStore(env.DB).readPublished(hostname);
-    if (!shop) return new Response(head ? null : "Not found", { status: 404 });
-
-    if (request.method !== "GET" && request.method !== "HEAD") {
-      return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
-    }
-
-    const body = JSON.stringify(shop);
-    return new Response(head ? null : body, {
-      headers: { "Content-Type": "application/json; charset=utf-8" },
-    });
+    return new PublicSite({
+      reads: new D1ShopStore(env.DB),
+      media: env.MEDIA,
+      cache: caches.default,
+      version: renderVersion(env),
+    }).fetch(request);
   },
 } satisfies ExportedHandler<WorkerEnv>;
