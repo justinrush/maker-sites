@@ -217,7 +217,7 @@ test("a new Google session carries an approved shop through preview, publication
   expect(upload.status).toBe(201);
   const { id } = await upload.json<{ id: string }>();
   draft.content.theme.layout = "journal";
-  draft.content.profile.contactUrl = "mailto:weaver@example.com";
+  draft.content.profile.contactUrl = "weaver@example.com";
   draft.content.products.push({
     slug: "", title: "Winter Scarf", description: "Soft wool", photos: [{ id, alt: "Woven wool" }],
     price: { amountMinor: 7800, currency: "USD" }, availability: "available",
@@ -231,7 +231,9 @@ test("a new Google session carries an approved shop through preview, publication
     Object.assign(draft, await saved.json());
   }
   await saveDraft();
-  expect(await (await editor("/preview")).text()).toContain("Winter Scarf");
+  const preview = await (await editor("/preview")).text();
+  expect(preview).toContain("Winter Scarf");
+  expect(preview).toContain('href="mailto:weaver@example.com"');
   expect((await editor("/preview", other)).status).toBe(404);
   expect((await publish(other)).status).toBe(404);
   expect((await buyer(piece)).status).toBe(404);
@@ -242,7 +244,7 @@ test("a new Google session carries an approved shop through preview, publication
   const page = await (await buyer(piece)).text();
   expect(page).toContain("Ask about this piece");
   expect(page).toContain("$78.00");
-  expect(page).toContain("mailto:weaver@example.com");
+  expect(page).toContain("mailto:weaver@example.com?subject=About%20%22Winter%20Scarf%22");
   draft.content.products[0].availability = "sold";
   await saveDraft();
   expect(await (await buyer(piece)).text()).toContain("Available");

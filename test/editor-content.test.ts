@@ -23,6 +23,14 @@ const context: DraftContext = {
 type Draft = ReturnType<typeof base>;
 
 describe("prepareDraft", () => {
+  test.each(["two@@example.com", "a..b@example.com", "a@-bad.example", "a@example.com?bcc=b@example.com"])(
+    "rejects malformed plain email %s", (contactUrl) => {
+      const draft = base();
+      draft.profile.contactUrl = contactUrl;
+      expect(prepareDraft(draft, context).ok).toBe(false);
+    },
+  );
+
   const cases: { name: string; edit: (draft: Draft) => unknown; error?: RegExp; check?: (content: Draft) => void }[] = [
     { name: "accepts the fixture shape", edit: (d) => d },
     {
@@ -54,6 +62,16 @@ describe("prepareDraft", () => {
       name: "refuses a photo from outside the site",
       edit: (d) => ({ ...d, products: [{ ...d.products[0], photos: [{ id: "site-clay-image", alt: "" }] }] }),
       error: /unknown photo/,
+    },
+    {
+      name: "converts a trimmed email address to a buyer contact link",
+      edit: (d) => ({ ...d, profile: { ...d.profile, contactUrl: "  Fern.Shop+orders@example.com " } }),
+      check: (c) => expect(c.profile.contactUrl).toBe("mailto:Fern.Shop+orders@example.com"),
+    },
+    {
+      name: "preserves an existing email link with a custom subject",
+      edit: (d) => ({ ...d, profile: { ...d.profile, contactUrl: "mailto:shop@example.com?subject=Custom%20order" } }),
+      check: (c) => expect(c.profile.contactUrl).toBe("mailto:shop@example.com?subject=Custom%20order"),
     },
     {
       name: "refuses a script contact link",

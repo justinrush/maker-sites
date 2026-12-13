@@ -273,13 +273,14 @@ export const editorScript = String.raw`(function () {
 
   function renderProfile() {
     var profile = state.content.profile;
+    var contact = profile.contactUrl.replace(/^mailto:([a-z0-9._+'-]+@[a-z0-9.-]+)$/i, "$1");
     return [
       field("Shop name", textInput(profile.name, function (v) { profile.name = v; document.getElementById("shop-name").textContent = v || "Your shop"; },
         { maxlength: 80, autocomplete: "organization" })),
       field("Introduction", textArea(profile.introduction, function (v) { profile.introduction = v; }, { maxlength: 500, rows: 4 }),
         "A sentence or two about what you make."),
-      field("Contact link", textInput(profile.contactUrl, function (v) { profile.contactUrl = v; },
-        { type: "url", inputmode: "url", placeholder: "https://instagram.com/yourshop or mailto:you@example.com", maxlength: 500 }),
+      field("Email or contact link", textInput(contact, function (v) { profile.contactUrl = v; },
+        { inputmode: "email", autocapitalize: "none", spellcheck: "false", placeholder: "you@example.com or https://instagram.com/yourshop", maxlength: 500 }),
         "Buyers tap “Ask about this piece” to reach you here."),
       h("h2", {}, "Cover photo"),
       profile.cover
