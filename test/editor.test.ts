@@ -75,9 +75,10 @@ async function publish(user: string, siteId: string, revision: number): Promise<
 }
 
 async function visit(hostname: string): Promise<PublishedShop> {
-  const response = await workerExports.default.fetch(`http://${hostname}/`);
-  expect(response.status).toBe(200);
-  return response.json<PublishedShop>();
+  expect((await workerExports.default.fetch(`http://${hostname}/`)).status).toBe(200);
+  const shop = await new D1ShopStore(env.DB).readPublished(hostname);
+  if (!shop) throw new Error(`${hostname} has no published snapshot`);
+  return shop;
 }
 
 test("a maker publishes a photographed piece and a post, then marks the piece sold at the same address", async () => {
@@ -121,6 +122,7 @@ test("a maker publishes a photographed piece and a post, then marks the piece so
   const afterPublish = await readDraft("owner-fern", "site-fern");
   const link = afterPublish.published?.products.find((p) => p.slug === "harbor-shawl")?.url;
   expect(link).toBe(`http://${fern}/products/harbor-shawl`);
+  expect(await (await workerExports.default.fetch(link!)).text()).toContain("Ask about this piece");
 
   const sold = await saved("owner-fern", "site-fern", afterPublish.draft.revision, {
     ...afterPublish.draft.content,

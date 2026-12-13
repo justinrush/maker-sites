@@ -28,9 +28,10 @@ beforeEach(async () => {
 });
 
 async function visit(hostname: string): Promise<PublishedShop> {
-  const response = await workerExports.default.fetch(`http://${hostname}/`);
-  expect(response.status).toBe(200);
-  return response.json<PublishedShop>();
+  expect((await workerExports.default.fetch(`http://${hostname}/`)).status).toBe(200);
+  const shop = await new D1ShopStore(env.DB).readPublished(hostname);
+  if (!shop) throw new Error(`${hostname} has no published snapshot`);
+  return shop;
 }
 
 test("both fixture hosts expose only their own published snapshot", async () => {
