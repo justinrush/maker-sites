@@ -14,9 +14,9 @@ Track hostname provisioning separately from approval. The provisioner takes a si
 
 ## Editing and public reads
 
-Foundation owns typed interfaces and fixtures for current user, owned site, provisioning, draft edits, publication and public reads. Editors write site-scoped drafts and preview them through the authenticated dashboard. Publishing atomically promotes a consistent version of content, media references and theme settings. Public reads select the published version for the resolved site. Key cached output by host, resource and published revision. Stable product addresses survive title and availability changes.
+Foundation owns typed interfaces and fixtures for current user, owned site, provisioning, draft edits, publication and public reads. Editors write site-scoped drafts and preview them through the authenticated dashboard. Publishing atomically promotes a consistent version of content, media references and theme settings. Public reads select the published version for the resolved site. Key cached output by host, resource and published revision. Stable product addresses survive title and availability changes. On a shop hostname, a piece lives at `/products/<slug>` and a post at `/posts/<slug>` ([paths](../src/paths.ts)). The server assigns each slug from the first title and refuses later changes to it.
 
-Store resized images in a private R2 Standard bucket. Authorize uploads and enforce byte and per-site storage limits server-side. Serve draft media through an owner-checked route. Public media requests must resolve to a published reference on that site. The public renderer and editor use the same content and theme contracts.
+Store resized images in a private R2 Standard bucket. The editor resizes photos in the browser to JPEG before upload. Authorize uploads and enforce byte and per-site storage limits server-side (pilot defaults are 1 MiB per image and 50 MiB per site). The `media` table records each upload's site, size and sniffed type, so quota checks and image references can be verified without listing R2. Serve draft media through an owner-checked route. Public media requests must resolve to a published reference on that site. The public renderer and editor use the same content and theme contracts.
 
 ## Deployment and operating cost
 
