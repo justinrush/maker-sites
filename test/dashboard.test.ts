@@ -239,3 +239,10 @@ test("a new Google session carries an approved shop through preview, publication
   expect((await publish(maker)).status).toBe(200);
   expect(await (await buyer(piece)).text()).toContain("Sold");
 });
+
+test("dashboard forms preserve same-origin POSTs while rejecting opaque origins", async () => {
+  const page = await visit("/");
+  expect(page.headers.get("Referrer-Policy")).toBe("same-origin");
+  expect((await visit("/auth/google/start", "", "", "null")).status).toBe(403);
+  expect((await visit("/auth/google/start", "", "", origin)).status).toBe(303);
+});
